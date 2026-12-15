@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community Safety Board</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <h1>Neighbourhood Safety Board</h1>
+    <p>Report what you see. Confirm what others report. Mark it resolved when it is fixed.</p>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+
+    <section class="sos" aria-label="Emergency numbers">
+      <h2>In danger now? Call first, report later.</h2>
+      <ul>
+        {% for name, num in emergency %}
+          <li><a href="tel:{{ num }}"><strong>{{ num }}</strong> {{ name }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Report an incident</h2>
+      <form method="post" action="{{ url_for('add_report') }}">
+        <label>Location
+          <input name="location" maxlength="120" placeholder="Street, landmark or area" required>
+        </label>
+        <div class="row">
+          <label>Type
+            <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+          </label>
+          <label>Severity
+            <select name="severity">{% for s in severities %}<option>{{ s }}</option>{% endfor %}</select>
+          </label>
+        </div>
+        <label>What happened?
+          <textarea name="description" rows="3" maxlength="600" placeholder="Describe it briefly. Do not include names or phone numbers." required></textarea>
+        </label>
+        <button type="submit">Submit report</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Reports</h2>
+      <form method="get" class="filters">
+        <select name="category" aria-label="Filter by type">
+          <option value="">All types</option>
+          {% for c in categories %}<option {{ 'selected' if c == current_category }}>{{ c }}</option>{% endfor %}
+        </select>
+        <select name="show" aria-label="Filter by status">
+          <option value="open" {{ 'selected' if show == 'open' }}>Open</option>
+          <option value="resolved" {{ 'selected' if show == 'resolved' }}>Resolved</option>
+          <option value="all" {{ 'selected' if show == 'all' }}>All</option>
+        </select>
+        <button type="submit" class="ghost">Apply</button>
+      </form>
+
+      {% for r in reports %}
+        <article class="report sev-{{ r.severity|lower }}">
+          <div class="head">
+            <span class="badge">{{ r.severity }}</span>
+            <strong>{{ r.category }}</strong>
+            {% if r.resolved %}<span class="done">Resolved</span>{% endif %}
+          </div>
+          <p class="where">{{ r.location }}</p>
+          <p>{{ r.description }}</p>
+          <p class="meta">{{ r.created_at }} IST</p>
+          <div class="actions">
+            <form method="post" action="{{ url_for('confirm', report_id=r.id) }}">
+              <button class="ghost">I saw this too ({{ r.confirmations }})</button>
+            </form>
+            {% if not r.resolved %}
+            <form method="post" action="{{ url_for('resolve', report_id=r.id) }}">
+              <button class="ghost">Mark resolved</button>
+            </form>
+            {% endif %}
+          </div>
+        </article>
+      {% else %}
+        <p class="empty">No reports here yet. Use the form above to add the first one.</p>
+      {% endfor %}
+    </section>
+  </main>
+  <footer>Reports are shared by residents and are not verified by police.</footer>
+</body>
+</html>
